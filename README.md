@@ -27,16 +27,16 @@ Claude Code links every PR that a `gh` command prints, so a session can carry PR
 
 ## Requirements
 
-- Herdr.app
-- Claude Code
-- Python 3.8 or later as `python3`, with no extra packages
+- Herdr.app. Built and tested on 0.1.21.
+- Claude Code, with `claude` on your shell's `PATH`. Tested on 2.1.353. Older versions may not write the session names, PR links or running-session files the panel reads.
+- Python 3.8 or later as `python3`, with no extra packages. On a Mac, the Python that comes with Apple's command line tools (`xcode-select --install`) is enough.
 - The [GitHub CLI](https://cli.github.com) (`gh`), signed in, for PR titles. The panel works without it, but then it shows PR numbers only.
 
 ## Install
 
 Ask the agent in your Herdr window to add the mod from this repo, or do it by hand:
 
-1. Copy the mod into `~/.config/herdr-app/mods/command-panel/`, with `mod.json` first. Herdr docks a mod it finds without a `mod.json` into your layout.
+1. Copy the mod into `~/.config/herdr-app/mods/command-panel/`, with `mod.json` first. Keep the folder name: the panel finds `index.py` by it. Herdr docks a mod it finds without a `mod.json` into your layout.
 
    ```sh
    mkdir ~/.config/herdr-app/mods/command-panel
@@ -44,7 +44,7 @@ Ask the agent in your Herdr window to add the mod from this repo, or do it by ha
    cp mods/command-panel/index.py mods/command-panel/main.js ~/.config/herdr-app/mods/command-panel/
    ```
 
-2. Add the two `cmd-k` lines from this repo's `keys.json` to the `global` and `terminal` sections of `~/.config/herdr-app/keys.json`. To use another key, change it there.
+2. Add the two `cmd-k` lines from this repo's `keys.json` to the `global` and `terminal` sections of `~/.config/herdr-app/keys.json`. To use another key, change it there. Herdr stops updating a `keys.json` you have edited, so if this is your first edit, new default shortcuts in later Herdr releases won't be added for you.
 3. Run `herdr-app check ~/.config/herdr-app/mods/command-panel`.
 
 Press Cmd-K to open the panel.
