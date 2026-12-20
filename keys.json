@@ -1,0 +1,4 @@
+{
+  "global": { "cmd-k": "mod.open:command-panel" },
+  "terminal": { "cmd-k": "mod.open:command-panel" }
+}
