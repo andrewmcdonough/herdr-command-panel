@@ -47,13 +47,14 @@ function toEntry(session, details) {
     ...session,
     title,
     prs,
-    project: basename(session.cwd),
+    // Where the session ended up, which for many is a worktree it moved into.
+    project: basename(session.lastCwd ?? session.cwd),
     // What each search word is matched against, strongest first.
     fields: [
       [3, `${session.name ?? ""} ${session.aiTitle ?? ""}`.toLowerCase()],
       [3, prs.filter((pr) => pr.own).map(prText).join(" ")],
       [1, prs.filter((pr) => !pr.own).map(prText).join(" ")],
-      [1, `${session.branch ?? ""} ${basename(session.cwd)}`.toLowerCase()],
+      [1, `${session.branch ?? ""} ${basename(session.cwd)} ${basename(session.lastCwd)}`.toLowerCase()],
       [0.5, title.toLowerCase()],
     ],
   };
@@ -135,11 +136,12 @@ export default class CommandPanel extends View {
     if (!this.entries) return [];
     const words = this.query.toLowerCase().replace(/#/g, " ").split(/\s+/).filter(Boolean);
     const isLive = (e) => (this.live[e.id] ? 1 : 0);
-    if (!words.length) return this.entries.slice().sort((a, b) => isLive(b) - isLive(a) || b.mtime - a.mtime);
+    const isGone = (e) => (e.folderGone && !this.live[e.id] ? 1 : 0);
+    if (!words.length) return this.entries.slice().sort((a, b) => isGone(a) - isGone(b) || isLive(b) - isLive(a) || b.mtime - a.mtime);
     return this.entries
       .map((e) => ({ e, score: score(e, words) }))
       .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score || isLive(b.e) - isLive(a.e) || b.e.mtime - a.e.mtime)
+      .sort((a, b) => isGone(a.e) - isGone(b.e) || b.score - a.score || isLive(b.e) - isLive(a.e) || b.e.mtime - a.e.mtime)
       .map((x) => x.e);
   }
 
@@ -183,7 +185,9 @@ export default class CommandPanel extends View {
     const live = this.live[entry.id];
     const pr = entry.prs[0];
     const more = entry.prs.length - 1;
-    const detail = [entry.project, DEFAULT_BRANCHES.includes(entry.branch) ? null : entry.branch].filter(Boolean).join(" · ");
+    const gone = entry.folderGone && !live;
+    const showBranch = entry.branchExists && !DEFAULT_BRANCHES.includes(entry.branch);
+    const detail = [entry.project, showBranch ? entry.branch : null, gone ? "folder gone" : null].filter(Boolean).join(" · ");
     return h_flex().id(`cp-${entry.id}`).h(ROW).flex_none().px(10).gap(10).items_center().rounded(7).cursor_pointer()
       .when(index === this.at, (el) => el.bg(t.selected ?? t.hover))
       .hover((el) => el.bg(t.hover))
@@ -193,11 +197,11 @@ export default class CommandPanel extends View {
         cx.notify();
       })
       .child(v_flex().flex_1().min_w(0).gap(3)
-        .child(div().truncate().text_color(t.foreground).when(Boolean(live), (el) => el.font_semibold()).child(entry.title))
+        .child(div().truncate().text_color(gone ? t.muted : t.foreground).when(Boolean(live), (el) => el.font_semibold()).child(entry.title))
         .child(h_flex().min_w(0).gap(8).text_size(12)
           .child(div().flex_none().text_color(t.dim).child(detail))
           .when(Boolean(pr), (el) => el.child(div().flex_1().min_w(0).truncate()
-            .text_color(pr.own ? t.accent : t.muted)
+            .text_color(pr.own && !gone ? t.accent : t.muted)
             .child(`#${pr.number}${pr.title ? ` ${pr.title}` : ""}${more > 0 ? `  +${more}` : ""}`)))))
       .child(h_flex().flex_none().gap(6).items_center()
         .when(Boolean(live), (el) => el.child(div().size(7).rounded(4).bg(t[live?.status] ?? t.working)))

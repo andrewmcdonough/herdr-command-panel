@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HOME = Path.home()
@@ -18,7 +19,7 @@ PROJECTS = CLAUDE_HOME / "projects"
 DATA = Path(os.environ.get("HERDR_APP_HOME") or HOME / ".config/herdr-app") / "data/command-panel"
 INDEX = DATA / "index.json"
 PRS = DATA / "prs.json"
-VERSION = 1
+VERSION = 2
 
 PR_LIST_MAX_AGE = 15 * 60
 PR_LIST_LIMIT = 400
@@ -29,6 +30,9 @@ PR_RECORD = b'{"type":"pr-link"'
 TYPED_PROMPT = b'"message":{"role":"user","content":"'
 BRANCH = re.compile(rb'"gitBranch":"([^"]*)"')
 CWD = re.compile(rb'"cwd":"((?:[^"\\]|\\.)*)"')
+CWD_KEY = b'"cwd":"'
+# Commands that start a session afresh rather than say what it is for.
+NOT_PROMPTS = ("/clear", "/compact")
 NOT_TYPED = ("Another Claude session", "This session is being continued", "Stop hook feedback",
              "Caveat:", "[Request interrupted", "# AGENTS.md instructions")
 
@@ -52,6 +56,8 @@ def typed_prompt(text):
     s = text.lstrip()
     command = re.match(r"<command-name>([^<]*)</command-name>", s)
     if command:
+        if command[1].strip() in NOT_PROMPTS:
+            return None
         args = re.search(r"<command-args>([^<]*)</command-args>", s)
         return " ".join(filter(None, [command[1].strip(), args and args[1].strip()]))
     if re.match(r"<[a-z_-]+[\s>]", s) and not s.startswith("<pasted_content"):
@@ -63,7 +69,7 @@ def typed_prompt(text):
 
 
 def new_session(path):
-    return {"id": path.stem, "cwd": None, "branch": None, "name": None, "aiTitle": None,
+    return {"id": path.stem, "cwd": None, "lastCwd": None, "branch": None, "name": None, "aiTitle": None,
             "firstPrompt": None, "lastPrompt": None, "prs": {}, "offset": 0}
 
 
@@ -75,6 +81,11 @@ def read_from(path, session, offset):
             if not line.endswith(b"\n"):
                 break
             offset += len(line)
+            # A record's cwd follows its message, so search from the end of long tool results.
+            at = line.rfind(CWD_KEY)
+            if at >= 0 and (m := CWD.match(line, at)):
+                session["lastCwd"] = json.loads(b'"' + m[1] + b'"')
+                session["cwd"] = session["cwd"] or session["lastCwd"]
             if line.startswith(PR_RECORD):
                 record = json.loads(line)
                 key = f'{record["prRepository"]}#{record["prNumber"]}'
@@ -89,8 +100,6 @@ def read_from(path, session, offset):
                 else:
                     session["lastPrompt"] = (record.get("lastPrompt") or "")[:300] or session["lastPrompt"]
             elif TYPED_PROMPT in line:
-                if not session["cwd"] and (m := CWD.search(line)):
-                    session["cwd"] = json.loads(b'"' + m[1] + b'"')
                 if m := BRANCH.search(line):
                     session["branch"] = m[1].decode() or session["branch"]
                 if not session["firstPrompt"]:
@@ -164,8 +173,31 @@ def refresh_prs(sessions):
     return cache["prs"]
 
 
+def local_branches(folder):
+    """The branches of the repo checked out in folder, or an empty set when it has gone."""
+    if not (folder and os.path.isdir(folder)):
+        return set()
+    try:
+        result = subprocess.run(["git", "-C", folder, "for-each-ref", "--format=%(refname:short)", "refs/heads"],
+                                capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return set()
+    return set(result.stdout.split()) if result.returncode == 0 else set()
+
+
+def worth_listing(session):
+    return bool(session["name"] or session["aiTitle"] or session["firstPrompt"])
+
+
 def main():
-    sessions = index_sessions()
+    sessions = [s for s in index_sessions() if worth_listing(s)]
+    folders = sorted({s["lastCwd"] for s in sessions if s["branch"] and s["lastCwd"]})
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        branches = dict(zip(folders, pool.map(local_branches, folders)))
+    for s in sessions:
+        # cwd is where the session started, which is where claude --resume finds it.
+        s["folderGone"] = not (s["cwd"] and os.path.isdir(s["cwd"]))
+        s["branchExists"] = bool(s["branch"]) and s["branch"] in branches.get(s["lastCwd"], set())
     prs = refresh_prs(sessions) if "--prs" in sys.argv else load(PRS, {}).get("prs", {})
     for s in sessions:
         del s["offset"]

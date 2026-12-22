@@ -6,10 +6,10 @@ A Cmd-K popup for [Herdr.app](https://herdr.dev) that finds any Claude Code sess
 
 ## What it does
 
-- Lists every Claude Code session on this computer. Running sessions come first, then the rest, newest first.
+- Lists every Claude Code session on this computer in which you typed something. Running sessions come first, then the rest, newest first. A `/clear` or `/compact` on its own doesn't count as typing something.
 - Matches what you type against the session's name, its PRs' numbers, titles and branches, its git branch and its folder. `412`, `#412` and `checkout retries` all find the session above.
 - Marks running sessions with their status colour and the word `live`.
-- Shows each session's folder, branch and main PR, with `+N` when it has more PRs.
+- Shows each session's folder, branch and main PR, with `+N` when it has more PRs. The folder is the one the session ended up in, such as a worktree it moved into. The branch shows only while it still exists.
 
 | Key | Action |
 |---|---|
@@ -63,7 +63,7 @@ Press Cmd-K to open the panel.
 - It only finds sessions on the computer Herdr runs on. Sessions on other machines that Herdr is connected to don't appear.
 - It covers Claude Code only.
 - Claude Code deletes transcripts after 30 days by default. Set `cleanupPeriodDays` in Claude Code's settings to keep them longer.
-- A session whose folder no longer exists, such as a removed worktree, can't be resumed. The panel shows an error with the resume command instead.
+- A session whose starting folder no longer exists, such as a removed worktree, can't be resumed. The panel greys these sessions out and lists them last. Pressing Enter on one shows an error with the resume command.
 
 ## Licence
 
