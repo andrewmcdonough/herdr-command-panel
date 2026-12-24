@@ -56,6 +56,7 @@ function toEntry(session, details) {
       [1, prs.filter((pr) => !pr.own).map(prText).join(" ")],
       [1, `${session.branch ?? ""} ${basename(session.cwd)} ${basename(session.lastCwd)}`.toLowerCase()],
       [0.5, title.toLowerCase()],
+      [0.5, (session.lastPrompt ?? "").toLowerCase()],
     ],
   };
 }

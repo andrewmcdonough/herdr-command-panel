@@ -7,7 +7,7 @@ A Cmd-K popup for [Herdr.app](https://herdr.dev) that finds any Claude Code sess
 ## What it does
 
 - Lists every Claude Code session on this computer in which you typed something. Running sessions come first, then the rest, newest first. A `/clear` or `/compact` on its own doesn't count as typing something.
-- Matches what you type against the session's name, its PRs' numbers, titles and branches, its git branch and its folder. `412`, `#412` and `checkout retries` all find the session above.
+- Matches what you type against the session's name, its PRs' numbers, titles and branches, its git branch, its folder and the last thing you typed in it. `412`, `#412` and `checkout retries` all find the session above.
 - Marks running sessions with their status colour and the word `live`.
 - Shows each session's folder, branch and main PR, with `+N` when it has more PRs. The folder is the one the session ended up in, such as a worktree it moved into. The branch shows only while it still exists. A merged or closed PR says so and shows dimmer.
 
