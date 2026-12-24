@@ -185,6 +185,7 @@ export default class CommandPanel extends View {
     const live = this.live[entry.id];
     const pr = entry.prs[0];
     const more = entry.prs.length - 1;
+    const prFinished = pr?.state === "merged" || pr?.state === "closed";
     const gone = entry.folderGone && !live;
     const showBranch = entry.branchExists && !DEFAULT_BRANCHES.includes(entry.branch);
     const detail = [entry.project, showBranch ? entry.branch : null, gone ? "folder gone" : null].filter(Boolean).join(" · ");
@@ -201,8 +202,8 @@ export default class CommandPanel extends View {
         .child(h_flex().min_w(0).gap(8).text_size(12)
           .child(div().flex_none().text_color(t.dim).child(detail))
           .when(Boolean(pr), (el) => el.child(div().flex_1().min_w(0).truncate()
-            .text_color(pr.own && !gone ? t.accent : t.muted)
-            .child(`#${pr.number}${pr.title ? ` ${pr.title}` : ""}${more > 0 ? `  +${more}` : ""}`)))))
+            .text_color(pr.own && !gone && !prFinished ? t.accent : t.muted)
+            .child(`#${pr.number}${prFinished ? ` ${pr.state}` : ""}${pr.title ? ` ${pr.title}` : ""}${more > 0 ? `  +${more}` : ""}`)))))
       .child(h_flex().flex_none().gap(6).items_center()
         .when(Boolean(live), (el) => el.child(div().size(7).rounded(4).bg(t[live?.status] ?? t.working)))
         .child(div().text_size(12).text_color(live ? t.foreground : t.muted).child(live ? "live" : ago(entry.mtime))));
