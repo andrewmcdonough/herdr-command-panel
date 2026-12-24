@@ -21,6 +21,7 @@ function ago(seconds) {
 
 const basename = (p) => (p ?? "").replace(/\/+$/, "").replace(/^.*\//, "");
 const firstLine = (text) => (text ?? "").split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+const shellQuote = (s) => `'${s.replace(/'/g, "'\\''")}'`;
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 // Claude Code links every PR a gh command printed, so a session can carry PRs it never worked
@@ -174,6 +175,14 @@ export default class CommandPanel extends View {
     });
   }
 
+  copyResumeCommand(cx) {
+    const entry = this.rows()[this.at];
+    if (!entry) return;
+    const command = `cd ${shellQuote(entry.cwd ?? "")} && claude --resume ${entry.id}`;
+    cx.write_to_clipboard(command);
+    notify({ title: "Copied the resume command", body: command, timeout: 3000 });
+  }
+
   move(step, count) {
     if (count) this.at = (this.at + step + count) % count;
   }
@@ -222,7 +231,11 @@ export default class CommandPanel extends View {
       .on_key_down((e, cx) => {
         const m = e.modifiers;
         if (e.key === "escape") return this.close();
-        if (e.key === "down" || (m.control && (e.key === "n" || e.key === "j"))) this.move(1, rows.length);
+        const range = this.input.selected_range();
+        const nothingSelected = range.start === range.end;
+        // With text selected in the search box, Cmd-C copies that text as usual.
+        if (m.platform && e.key === "c" && nothingSelected) this.copyResumeCommand(cx);
+        else if (e.key === "down" || (m.control && (e.key === "n" || e.key === "j"))) this.move(1, rows.length);
         else if (e.key === "up" || (m.control && (e.key === "p" || e.key === "k"))) this.move(-1, rows.length);
         else return;
         cx.stop_propagation();
@@ -248,6 +261,6 @@ export default class CommandPanel extends View {
         })
         .when(Boolean(status), (el) => el.child(div().p(8).text_color(this.error ? t.blocked : t.muted).child(status ?? "")))
         .children(rows.slice(first, first + fit).map((entry, i) => this.row(entry, first + i, t))))
-      .child(div().flex_none().text_size(12).text_color(t.dim).child("Enter go to or resume · ⌘Enter open PR · Esc close"));
+      .child(div().flex_none().text_size(12).text_color(t.dim).child("Enter go to or resume · ⌘Enter open PR · ⌘C copy resume command · Esc close"));
   }
 }

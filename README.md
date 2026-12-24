@@ -17,6 +17,7 @@ A Cmd-K popup for [Herdr.app](https://herdr.dev) that finds any Claude Code sess
 | ↑ ↓, Ctrl-N / Ctrl-P, Ctrl-J / Ctrl-K, scroll wheel | Move the selection |
 | Enter, or click the selected row | Go to the running session, or resume it with `claude --resume` in a new tab in its folder |
 | Cmd-Enter | Open the session's main PR in your browser |
+| Cmd-C, with no text selected in the search box | Copy a command that resumes the session in a terminal: `cd <folder> && claude --resume <id>` |
 | Esc | Close |
 
 ## Where the PRs come from
