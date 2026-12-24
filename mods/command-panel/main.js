@@ -213,7 +213,7 @@ export default class CommandPanel extends View {
           .child(div().flex_none().text_color(t.dim).child(detail))
           .when(Boolean(pr), (el) => el.child(div().flex_1().min_w(0).truncate()
             .text_color(pr.own && !gone && !prFinished ? t.accent : t.muted)
-            .child(`#${pr.number}${prFinished ? ` ${pr.state}` : ""}${pr.title ? ` ${pr.title}` : ""}${more > 0 ? `  +${more}` : ""}`)))))
+            .child(`#${pr.number}${prFinished ? ` (${pr.state})` : ""}${pr.title ? ` ${pr.title}` : ""}${more > 0 ? `  +${more}` : ""}`)))))
       .child(h_flex().flex_none().gap(6).items_center()
         .when(Boolean(live), (el) => el.child(div().size(7).rounded(4).bg(t[live?.status] ?? t.working)))
         .child(div().text_size(12).text_color(live ? t.foreground : t.muted).child(live ? "live" : ago(entry.mtime))));
