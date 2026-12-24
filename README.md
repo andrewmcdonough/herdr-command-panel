@@ -53,7 +53,7 @@ Press Cmd-K to open the panel.
 ## What it reads, runs and writes
 
 - It reads the transcripts in `~/.claude/projects`, or in `$CLAUDE_CONFIG_DIR/projects` if you set that, and the running-session files in `~/.claude/sessions`.
-- It runs `python3`, `gh`, `hc` and `test`, plus `open` or `xdg-open` for Cmd-Enter.
+- It runs `python3`, `gh`, `git`, `hc` and `test`, plus `open` or `xdg-open` for Cmd-Enter.
 - It sends nothing anywhere except the `gh` calls to GitHub, which list the PRs of repos your sessions linked to.
 - It writes its cache to `~/.config/herdr-app/data/command-panel/`. Delete that folder to rebuild it.
 
