@@ -66,6 +66,14 @@ Press Cmd-K to open the panel.
 - Claude Code deletes transcripts after 30 days by default. Set `cleanupPeriodDays` in Claude Code's settings to keep them longer.
 - A session whose starting folder no longer exists, such as a removed worktree, can't be resumed. The panel greys these sessions out and lists them last. Pressing Enter on one shows an error with the resume command.
 
+## Tests
+
+The tests run `index.py` against sample transcripts in a temporary folder. They need Python and `git`, and nothing else.
+
+```sh
+python3 -m unittest discover -s tests
+```
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
